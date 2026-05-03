@@ -1,54 +1,95 @@
-# main.py
+import re
+
+# --- CONSTANTES ---
+SALARIO_MINIMO = 1300000
+TOPE_AUXILIO = 2 * SALARIO_MINIMO
+VALOR_AUXILIO_TRANSPORTE = 160000
+PORCENTAJE_DEDUCCIONES = 0.08  # 4% Salud + 4% Pensión
+
+# --- ALMACENAMIENTO ---
 empleados = []
 
-while True:
-    print("\n--- SISTEMA DE NÓMINA (RAMA MAIN) ---")
-    print("1. Registrar Empleado")
-    print("2. Calcular Nómina (Próximamente en rama feature)")
-    print("3. Salir")
-    
-    opcion = input("Seleccione una opción: ")
+# --- FUNCIÓN OPCIÓN 1 ---
+def registrar_empleado():
+    print("\n--- REGISTRAR NUEVO EMPLEADO ---")
+    nombre = input("Nombre completo: ").strip()
 
-    if opcion == "1":
-        # Opción 1: Registrar Empleado
-        nombre = input("Nombre del empleado: ")
-        salario_base = float(input("Salario base mensual: "))
-        dias_trabajados = int(input("Días trabajados: "))
+    # Validación de Salario Base
+    while True:
+        try:
+            salario = float(input("Salario base mensual: "))
+            if salario <= 0:
+                print("Error: El salario debe ser mayor a 0.")
+                continue
+            break
+        except ValueError:
+            print("Error: Ingrese un valor numérico válido.")
+
+    # Validación de Días Trabajados
+    while True:
+        try:
+            dias = int(input("Días trabajados (1-30): "))
+            if 1 <= dias <= 30:
+                break
+            print("Error: Los días deben estar entre 1 y 30.")
+        except ValueError:
+            print("Error: Ingrese un número entero válido.")
+
+    empleado = {
+        "nombre": nombre,
+        "salario_base": salario,
+        "dias_trabajados": dias
+    }
+    empleados.append(empleado)
+    print(f"¡Empleado {nombre} registrado con éxito!")
+
+# --- FUNCIÓN OPCIÓN 2 ---
+def calcular_nomina():
+    print("\n--- CÁLCULO DE NÓMINA ---")
+    if not empleados:
+        print("No hay empleados registrados en el sistema.")
+        return
+
+    # Encabezado de tabla para que se vea ordenado
+    print(f"{'Nombre':<15} | {'Días':<5} | {'Sueldo':<12} | {'Auxilio':<10} | {'Deduc.':<10} | {'Neto':<12}")
+    print("-" * 80)
+
+    for e in empleados:
+        # Pago proporcional a los días trabajados
+        sueldo_proporcional = (e["salario_base"] / 30) * e["dias_trabajados"]
         
-        # Guardamos la información en un diccionario
-        empleado = {
-            "nombre": nombre,
-            "salario_base": salario_base,
-            "dias_trabajados": dias_trabajados
-        }
-        empleados.append(empleado)
-        print(f"Empleado {nombre} registrado con éxito.")
+        # Auxilio de transporte (Solo si gana menos de 2 salarios mínimos)
+        auxilio = 0
+        if e["salario_base"] < TOPE_AUXILIO:
+            auxilio = (VALOR_AUXILIO_TRANSPORTE / 30) * e["dias_trabajados"]
+        
+        # Deducciones de salud y pensión (8% sobre el sueldo proporcional)
+        descuento = sueldo_proporcional * PORCENTAJE_DEDUCCIONES
+        
+        # Total a pagar
+        neto = sueldo_proporcional + auxilio - descuento
 
-    elif opcion == "2":
-        # Opción 2: Lógica de Nómina
-        print("\n--- RESULTADOS DE NÓMINA ---")
-        if not empleados:
-            print("No hay empleados registrados.")
+        print(f"{e['nombre']:<15} | {e['dias_trabajados']:<5} | ${sueldo_proporcional:>10,.0f} | ${auxilio:>8,.0f} | ${descuento:>8,.0f} | ${neto:>10,.0f}")
+
+# --- MENÚ PRINCIPAL ---
+def menu():
+    while True:
+        print("\n--- SISTEMA DE NÓMINAS STARTUP ---")
+        print("1. Registrar empleado")
+        print("2. Calcular nómina")
+        print("3. Salir")
+        
+        opcion = input("Seleccione una opción: ").strip()
+
+        if opcion == "1":
+            registrar_empleado()
+        elif opcion == "2":
+            calcular_nomina()
+        elif opcion == "3":
+            print("Cerrando sistema...")
+            break
         else:
-            for e in empleados:
-                # 1. Pago proporcional a días trabajados (Sueldo / 30 * días)
-                sueldo_proporcional = (e["salario_base"] / 30) * e["dias_trabajados"]
-                
-                # 2. Auxilio de transporte (si gana menos de 2.600.000)
-                auxilio = 0
-                if e["salario_base"] < 2600000:
-                    auxilio = (160000 / 30) * e["dias_trabajados"]
-                
-                # 3. Deducciones de ley: 8% total (Salud + Pensión)
-                deducciones = sueldo_proporcional * 0.08
-                
-                # 4. Total Neto
-                total_neto = sueldo_proporcional + auxilio - deducciones
-                
-                print(f"Empleado: {e['nombre']}")
-                print(f"Sueldo Neto a pagar: ${total_neto:,.0f}")
-                print("-" * 25)
+            print("Opción inválida, intente de nuevo.")
 
-    elif opcion == "3":
-        print("Saliendo del sistema...")
-        break
+if __name__ == "__main__":
+    menu()
